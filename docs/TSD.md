@@ -1,10 +1,10 @@
-# Venta — Technical Specification Document (TSD)
+# Venta - Technical Specification Document (TSD)
 
 > **Venta** is a C2C marketplace for used PCs and PC components.
 
-> **Author:** Edryl Palinis · **Version:** 1.4
+> **Author:** Edryl Palinis • **Version:** 1.5
 
-> **Stack:** React · Tailwind CSS · Zustand · Node.js/Express (`serverless-http`) · VineJS (`@vinejs/vine`) · MongoDB Atlas (Mongoose) · JWT · AWS S3 · AWS Lambda + API Gateway · Vercel
+> **Stack:** React • Tailwind CSS • React Router • Zustand • Axios • react-icons • Node.js/Express (`serverless-http`) • VineJS (`@vinejs/vine`) • MongoDB Atlas (Mongoose) • JWT • AWS S3 • AWS Lambda + API Gateway • Vercel
 
 ---
 
@@ -22,6 +22,7 @@
 
 | Version | Date | Changes |
 |---------|------|---------|
+| 1.5 | 2026-11-28 | Added the frontend specification: new §2.4 Frontend Architecture (stack, routes, page behavior including the admin review flow on listing details, state, API client, data fetching, loading and error states); `my-listings` response shape (4.2); send-message response and error codes (4.5); `client/` structure (4.6); Phase 3 checklist rebuilt as build slices with Home and Browse as separate pages (6.2); TanStack Query, photo reorder and `my-listings` pagination added to the appendix (7). |
 | 1.4 | 2026-11-27 | Synced with v0.4 code audit: `versionKey: false` in model schemas (3.1 to 3.4); second `mongoose.trusted()` exception for the inbox filter (3.6, 5.4); inbox hides conversations with no messages, populated usernames and `lastMessage` stored as full text (3.4, 4.5); deleted-listing `404` and `409` rules for starting a conversation (4.5); `PATCH /auth/password` and listing response shapes (4.1, 4.2); fixed sold response (4.2); admin queue is pending only, oldest first, full listing fields (4.4); validator rules for `q` and id params (5.4); verified 5 MB S3 enforcement (5.1); project structure (4.6); Phase 0 to 2 checklists ticked and Phase 5 bullets cleaned up (6.2); `docs/` entry updated and API reference note added (4, 4.6). |
 | 1.3 | 2026-11-18 | Synced with `GET /listings` search and sort: exact response shape (`pagination` as a sibling of `data`, stated once in the conventions), `_id` tiebreaker on all sorts, query param rules (`q` 1 to 100 characters, empty-string params return `400`, unknown params ignored), `$text` wrapped with `mongoose.trusted()` under `sanitizeFilter` (3.6), and NoSQL injection layers including the Express 5 query parser behavior (5.4). |
 | 1.2 | 2026-11-18 | Synced with Phase 2: listings API (ownership returns 404, `optionalAuth` on `GET /listings/:id`, `PATCH /listings/:id/sold`, delete behavior and response), auth and middleware (second logout returns 401), S3 (per-key delete, `requestChecksumCalculation`), models, validators and env vars, catch-all 404 handler, `MONGODB_URI` guard in `connectDatabase`, `rejectionReason` default, and mark-sold in the user capabilities and status lifecycle. |
@@ -146,6 +147,63 @@ flowchart TD
 ```
 
 > **Design decision:** Editing an `available` listing sends it back to `pending`. Otherwise a seller could get an innocent listing approved and then swap in misleading content.
+
+### 2.4 Frontend Architecture
+
+**Stack:** React (Vite), Tailwind CSS, React Router, Zustand, Axios, react-icons. No other runtime libraries in the MVP. The folder layout is in 4.6.
+
+**Routes**
+
+| Path | Page | Access |
+|------|------|--------|
+| `/` | Home | Public |
+| `/listings` | Browse | Public |
+| `/listings/:id` | Listing details | Public |
+| `/login`, `/register` | Auth | Public |
+| `/listings/new` | Create listing | User |
+| `/listings/:id/edit` | Edit listing | User |
+| `/my-listings` | My listings | User |
+| `/account/password` | Change password | User |
+| `/inbox` | Inbox | User |
+| `/conversations/:conversationId` | Conversation | User |
+| `/admin` | Review queue | Admin |
+| `*` | Not found | Public |
+
+`ProtectedRoute` and `AdminRoute` are layout routes in `components/`. They render `<Outlet />` or redirect to `/login` (keeping the original location so login can return the user there) or `/`. They are a UX convenience only: the server enforces access (see 5.2), and a user who edits `localStorage` to look like an admin still gets `403` from every admin endpoint.
+
+**Pages**
+
+- **Home** is static except for one call, `GET /listings?limit=8` (latest available listings, with a "View more" link to `/listings`). If that call fails or returns nothing, the section is hidden. The rest is a hero, one card per category linking to `/listings?category=...`, and a "how it works" section.
+- **Browse** keeps `category`, `q`, `sort` and `page` in the URL search params, so refresh, back button and shared links work. Changing any filter other than `page` resets `page` to 1, and empty params are never sent (the API returns `400` for an empty `q`). A page past the end returns an empty list and shows the empty state.
+- **Search** uses one shared `SearchBar` component, rendered in the navbar and at the top of Browse. Both are bound to the `q` URL param. Submitting from any page navigates to `/listings?q=...`.
+- **Listing details** calls `GET /listings/:id` and sends the token when the user is logged in (the route uses optional auth). A `404` or `400` (malformed id) shows a "Listing not found" state. Owners and admins see a status badge on non-available listings. Admins also get review controls on this page: Approve and Reject on `pending` listings (Reject opens an inline reason field, 5 to 500 characters), and Delete on any listing. After any of these the admin returns to `/admin`, and a `409` (another admin already moved the listing) refetches it. "Message seller" shows only for a logged-in non-owner on an `available` listing: it calls `POST /conversations/:listingId` and opens the returned conversation (a guest goes to login and returns here afterward).
+- **Login / Register** store the returned user and token, then go back to the page the user came from (or `/`). Register logs the user in directly.
+- **Change password** keeps the user logged in: the store replaces the token with the fresh one the API returns.
+- **Create / Edit listing** share one `ListingForm`. Create redirects to My Listings (the new listing is `pending`). Edit prefills from `GET /listings/:id` and warns that saving an `available` or `rejected` listing sends it back for review. Existing photos are shown from `imageUrls` (matched to `images` by index), new files are previewed locally, and a removed photo is simply left out of the `images` list sent in the `PATCH`. If any upload to S3 fails, the form shows an error and the user retries the whole submit.
+- **My Listings** shows buttons by status: Edit for `pending`, `available` and `rejected`; Mark sold for `available` only; Delete for every status, behind a confirm prompt. The rejection reason shows only on `rejected` listings. After an action the page refetches the list.
+- **Inbox** lists conversations with the other user's `username`, the listing title (or "Listing no longer available" when it is `null`), and a truncated `lastMessage`.
+- **Conversation** loads the conversation and its messages (oldest first). After sending, the page appends the message returned by the API. That message carries `senderId` only, so the page decides which side a message sits on by comparing it with the logged-in user's `_id`. When the listing is not `available` or is deleted, the composer is disabled with an explanation, and a `409` on send refetches the conversation so the status is current. There is no polling: new messages from the other person appear on refresh (PRD U12). A `404` or `400` (malformed id) shows "Conversation not found".
+- **Admin Review Queue** loads `GET /admin/listings` (pending only, oldest first, not paginated) as summary cards: thumbnail, title, category, price, seller `username` and last-updated time. Each card has a "Review" button linking to `/listings/:id`. Approving, rejecting and deleting happen on that page, not in the queue. An empty queue shows "No listings waiting for review".
+- **Not found** (`*`) uses the same component as the listing and conversation not-found states.
+
+**State**
+
+- Zustand holds the auth store only (`token`, `user`, `login`, `logout`), persisted to `localStorage`. The `localStorage` trade-off is in 5.2.
+- Everything else is local component state or URL params.
+
+**API client**
+
+- One Axios instance with `baseURL` from `VITE_API_URL`. The request interceptor adds the token using `getState()`.
+- A response interceptor clears the auth store and redirects to `/login` on `401`, except for `/auth/login`. A wrong current password returns `400`, so it never triggers a logout.
+- `logout` calls `POST /auth/logout`, then clears the store even if the request fails.
+
+**Data fetching:** plain hooks (`useFetch`) with an `AbortController`, so a fast filter change can't show stale results. No query library (see the appendix).
+
+**Loading, empty and error states**
+
+- Every page that fetches shows one of the three.
+- Forms show a single error banner with the API's `message`.
+- Client-side checks are limited to `required` attributes, file type and the 5 MB limit.
 
 ---
 
@@ -582,7 +640,7 @@ export default connectDatabase;
 | Method | Endpoint | Access | Description |
 |--------|----------|--------|-------------|
 | `GET` | `/listings` | Public | Get **available** listings, filtered, sorted and paginated (see query parameters below). Response: `{ "success": true, "data": [ ...listings ], "pagination": { page, limit, total, totalPages } }`, with `pagination` as a sibling of `data`. List items omit `description` and `rejectionReason` and include `imageUrls`. List items populate userId with username, emails are never exposed: `.populate("userId", "username")`. No matches, or a page past the end, returns `200` with `data: []`. |
-| `GET` | `/listings/my-listings` | User | Get the current user's own listings (all statuses). |
+| `GET` | `/listings/my-listings` | User | Get the current user's own listings in all statuses, newest first (`createdAt` descending, `_id` as tiebreaker). Items are full listing documents, including `description`, `images`, `imageUrls` and `rejectionReason`. `userId` is not populated. Not paginated. |
 | `GET` | `/listings/:id` | Public (optional auth) | Get one listing. Listings that aren’t available are visible only to the owner or an admin; everyone else gets 404. The token is optional: a missing, invalid, expired or revoked token is treated as a guest. Listing populates userId with username, emails are never exposed: `.populate("userId", "username")` |
 | `POST` | `/listings` | User | Create a listing with 1 to 10 images (S3 keys from the presign step). Status starts as `pending`. |
 | `PATCH` | `/listings/:id` | Owner | Content edit only; status and rejectionReason are not accepted. An empty body returns 400. images is the full list of keys (1 to 10, under the owner’s prefix, otherwise 400). Editing an available or rejected listing sends it back to pending and clears rejectionReason; editing a pending listing keeps it pending; a sold listing returns 409. Photos removed from the list are deleted from S3. |
@@ -634,6 +692,8 @@ All routes require a logged-in user.
 | `POST` | `/conversations/:conversationId/messages` | User | Send a message. Body: `{ "content" }`. Participants only. |
 
 > `POST /conversations/:listingId` returns `409` (not `404`) for a listing that exists but isn't `available`. This is reachable only by a user who already has the listing id, normally from a listing page they could open while it was live, and ObjectIds are not guessable. The `409` lets the UI say "this listing is no longer available" instead of a generic not-found. This is an accepted trade-off against the id-privacy rule in 4.2.
+>
+> `POST /conversations/:conversationId/messages` returns `201` with the created message: `{ "success": true, "data": { "_id", "conversationId", "senderId", "content", "createdAt", "updatedAt" } }`. Errors: `400` (malformed id, empty or over-long content), `401` (missing, invalid or revoked token), `404` (conversation not found, or the caller is not a participant), `409` (listing not `available`).
 
 **Business rules:**
 
@@ -648,6 +708,12 @@ All routes require a logged-in user.
 ```text
 venta/
 ├── client/                 # React (Vite) frontend, deployed to Vercel (Phase 3, not yet created)
+│   ├── src/
+│   │   ├── api/            # Axios instance + one small file per resource
+│   │   ├── store/          # authStore.js (Zustand + persist)
+│   │   ├── hooks/          # useFetch
+│   │   ├── components/     # shared UI, ListingCard, SearchBar, ProtectedRoute, AdminRoute
+│   └── └── pages/          # one file per route
 ├── docs/                   # PRD, TSD, OpenAPI spec (openapi.yaml), Scalar API reference (index.html)
 └── server/
     ├── src/
@@ -991,20 +1057,17 @@ app.use(
 
 #### Phase 3 (v0.5) — Frontend Integration
 
-- [ ] Scaffold React (Vite) + Tailwind CSS + React Router.
-- [ ] Set up an API client (e.g. Axios instance with the JWT interceptor). A response interceptor clears the auth store and redirects to login on `401`, except for `/auth/login`.
-- [ ] Create a Zustand auth store (`token`, `user`, `login`, `logout`) with the `persist` middleware, and protected routes. `logout` calls `POST /auth/logout`, then clears the store even if that request fails. The Axios interceptor reads the token from the store with `getState()`.
-- [ ] Build pages:
-  - Home / Browse (grid, category filter, search, sort, pagination)
-  - Listing Details (image gallery, seller `username`, location, "Message seller" button that creates or reopens the conversation and opens it)
-  - Login / Register
-  - Change Password
-  - Create / Edit Listing (including location)
-  - My Listings (status badges: pending, available, rejected, sold)
-  - Inbox & Conversation view (shows "Listing no longer available" when the listing was deleted; the Conversation view has an empty state for a new conversation, which the Inbox does not list until the first message is sent)
-  - Admin Review Queue
-- [ ] Implement the upload flow: presign (type and size per file) → PUT to S3 → submit listing with the `key`s. Check file type and the 5 MB limit in the browser first, for quick feedback.
-- [ ] Handle loading, empty, and error states. Make it responsive (mobile-first with Tailwind).
+Built in vertical slices, one card and PR per slice (architecture in 2.4).
+
+- [ ] **Foundation:** scaffold React (Vite) + Tailwind CSS + React Router + react-icons; set `VITE_API_URL`; Axios instance with the JWT interceptor and a `401` handler (clears the auth store and redirects to login, except for `/auth/login`); Zustand auth store with `persist`; `ProtectedRoute` and `AdminRoute`; layout, navbar with `SearchBar`, and shared components.
+- [ ] **Auth:** Register, Login, Logout (calls `POST /auth/logout`, then clears the store even if it fails), Change Password.
+- [ ] **Browse and details:** `/listings` with the shared `SearchBar`, category filter, sort and pagination (filters in URL params); `/listings/:id` with image gallery, seller `username`, location and category.
+- [ ] **Home:** hero, one card per category, the 8 latest available listings with a "View more" link, and "how it works".
+- [ ] **Create / Edit listing:** includes location and the upload flow: presign (type and size per file), PUT to S3, submit the `key`s. Check file type and the 5 MB limit in the browser first, for quick feedback.
+- [ ] **My Listings:** status badges, rejection reason, mark sold, delete.
+- [ ] **Messaging:** "Message seller" button on listing details (guests go to login and return), Inbox, and Conversation view (shows "Listing no longer available" when the listing was deleted, and an empty state for a new conversation, which the Inbox does not list until the first message is sent).
+- [ ] **Admin:** `/admin` review queue (summary cards with a "Review" button) and the admin controls on listing details: Approve, Reject (with reason) and Delete.
+- [ ] **Loading, empty and error states** on every page that fetches, built into each slice. Make it responsive (mobile-first with Tailwind) and check every page at mobile width.
 
 **Done when:** a real user can complete the full journey (sign up → post → get approved → receive a message) in the browser.
 
@@ -1117,6 +1180,9 @@ A short, honest "next steps" list also tells hiring managers you can think beyon
 | **Private networking for Atlas (VPC)** | Removes the need for open IP allow-listing. |
 | **Spec filters per category** (e.g. GPU VRAM, RAM capacity) | Richer search; would use a flexible `specs` sub-document. |
 | **Idempotent logout** | A second logout with an already-revoked token would return 200 instead of 401. It needs a variant of protect that skips only the revoked check, plus an upsert on RevokedToken. |
+| **TanStack Query** | Caching, request deduplication and retries, replacing the hand-written `useFetch` hook. |
+| **Drag-and-drop photo reorder** | Lets sellers choose which photo is the thumbnail. The MVP only supports removing photos. |
+| **Paginate `my-listings`** | The list is unpaginated, which is fine for the MVP but unbounded for a heavy seller. |
 
 ---
 
