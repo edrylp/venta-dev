@@ -1,6 +1,6 @@
 # Venta — Product Requirements Document (PRD)
 
-**Author:** Edryl Palinis • **Version:** 1.1 • **Status:** Aligned with TSD v1.4 
+**Author:** Edryl Palinis • **Version:** 1.2 • **Status:** Aligned with TSD v1.5 
 
 > Venta is a C2C marketplace for used PC components in the Philippines. It is a solo portfolio project. The goal is a realistic, solo-scaled SDLC that can be explained in interviews, not a business launch.
 
@@ -75,6 +75,7 @@ Priority uses MoSCoW. **Must** items are required for the demo journey: sign up,
 | G3 | I can view listing details | Must | Photo gallery, title, price in PHP, description, location, seller `username`, category |
 | G4 | I can search by keyword | Should | `q` (1 to 100 characters) matches title and description |
 | G5 | I can sort by price or newest | Should | `price_asc`, `price_desc`, `newest` (default) |
+| G6 | I can see a homepage that explains Venta | Could | Hero with "Shop Now" and "Start Selling" buttons; a card per category linking to the filtered browse page; the 8 newest available listings with a "View More" link to browse; a "how it works" that explains venta's core features |
 
 ### 4.2 User
 
@@ -97,7 +98,7 @@ Priority uses MoSCoW. **Must** items are required for the demo journey: sign up,
 
 | ID | Story | Priority | Acceptance criteria |
 | --- | --- | --- | --- |
-| A1 | I can see the review queue | Must | Pending listings only, oldest first (a resubmitted listing goes to the back), with full details |
+| A1 | I can see the review queue | Must | Pending listings only, oldest first (a resubmitted listing goes to the back), each with a link to its full details |
 | A2 | I can approve a listing | Must | `pending` to `available` |
 | A3 | I can reject a listing with a reason | Must | Reason required (5 to 500 characters); shown to the seller; cleared when the seller resubmits |
 | A4 | I can delete any listing | Must | Same behavior as seller delete |
