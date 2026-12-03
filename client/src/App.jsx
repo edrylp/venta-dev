@@ -1,7 +1,15 @@
+import { BrowserRouter, Routes, Route } from 'react-router'
+import Layout from './components/Layout'
 
 const App = () => {
   return (
-      <h1>Venta</h1>
+    <BrowserRouter>
+      <Routes>
+        <Route element={<Layout />}>
+          <Route path="/" element={<div>Home (placeholder)</div>} />
+        </Route>
+      </Routes>
+    </BrowserRouter>
   )
 }
 
