@@ -1,4 +1,16 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=Manrope:wght@200..800&family=Poiret+One&display=swap');
 @import "tailwindcss";
 
+@theme {
+  --font-dm: "DM Sans", sans-serif;
+  --font-manrope: "Manrope", sans-serif;
+  --font-poiret: "Poiret One", sans-serif;
 
+  --color-brand: #804286;
+  --color-brand-dark: #6b3871;
+  --color-canvas: #FAFAF8;
+}
 
+body {
+  font-family: var(--font-manrope);
+}
