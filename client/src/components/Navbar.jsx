@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import { FiPlus } from "react-icons/fi";
 import { useAuthStore } from "../store/authStore";
 import Button from "./Button";
@@ -7,6 +7,7 @@ import Navlink from "./Navlink";
 
 export default function Navbar() {
   const navigate = useNavigate();
+  const location = useLocation();
   const token = useAuthStore((s) => s.token);
   const user = useAuthStore((s) => s.user);
   const logout = useAuthStore((s) => s.logout);
@@ -71,7 +72,9 @@ export default function Navbar() {
               )}
             </>
           ) : (
-            <Navlink to="/login">Login</Navlink>
+            <Navlink to="/login" state={{ from: location }}>
+              Login
+            </Navlink>
           )}
 
           {/* Guests are redirected to /login */}
