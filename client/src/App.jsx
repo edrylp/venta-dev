@@ -1,9 +1,12 @@
 import { BrowserRouter, Routes, Route } from 'react-router'
-import Layout from './components/Layout'
+import Layout from './layouts/Layout'
+import AuthLayout from './layouts/AuthLayout'
 import ProtectedRoute from './components/ProtectedRoute'
 import AdminRoute from './components/AdminRoute'
 import NotFound from './components/NotFound'
 import Placeholder from './pages/Placeholder'
+import Login from "./pages/Login"
+import Register from "./pages/Register"
 
 const App = () => {
   return (
@@ -13,8 +16,6 @@ const App = () => {
           <Route path="/" element={<Placeholder name="Home" />} />
           <Route path="/listings" element={<Placeholder name="Browse" />} />
           <Route path="/listings/:id" element={<Placeholder name="Listing details" />} />
-          <Route path="/login" element={<Placeholder name="Login" />} />
-          <Route path="/register" element={<Placeholder name="Register" />} />
 
           <Route element={<ProtectedRoute />}>
             <Route path="/listings/new" element={<Placeholder name="Create listing" />} />
@@ -30,6 +31,11 @@ const App = () => {
           </Route>
 
           <Route path="*" element={<NotFound />} />
+        </Route>
+
+        <Route element={<AuthLayout />}>
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
         </Route>
       </Routes>
     </BrowserRouter>
