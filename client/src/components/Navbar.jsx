@@ -4,8 +4,9 @@ import { useAuthStore } from "../store/authStore";
 import Button from "./Button";
 import SearchBar from "./SearchBar";
 import Navlink from "./Navlink";
+import UserMenu from "./UserMenu";
 
-export default function Navbar() {
+const Navbar = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const token = useAuthStore((s) => s.token);
@@ -38,57 +39,58 @@ export default function Navbar() {
         </Link>
 
         {/* Search: second row on mobile, next to the logo on desktop */}
-        <div className="order-4 w-full md:order-3 md:w-auto md:max-w-lg md:flex-1">
+        <div className="order-4 w-full md:order-2 md:w-auto md:max-w-lg md:flex-1">
           <SearchBar />
         </div>
 
-        {/* Right side */}
-        <div className="order-3 ml-auto flex items-center gap-2 text-sm sm:gap-5 sm:text-base md:order-4">
-          {isLoggedIn ? (
-            <>
-              {isAdmin ? (
-                <>
-                  <Navlink to="/admin">Review</Navlink>
-                  <Button
-                    variant="ghost"
-                    onClick={handleLogout}
-                    className="px-0 sm:px-0"
-                  >
-                    Logout
-                  </Button>
-                </>
-              ) : (
-                <>
-                  <Navlink to="/my-listings">My Listings</Navlink>
-                  <Navlink to="/inbox">Inbox</Navlink>
-                  <Button
-                    variant="ghost"
-                    onClick={handleLogout}
-                    className="px-0 sm:px-0"
-                  >
-                    Logout
-                  </Button>
-                </>
-              )}
-            </>
+        <div className="order-2 md:order-3">
+          {isAdmin ? (
+            <Button to="/admin" variant="accent">
+              <span>Review Queue</span>
+            </Button>
           ) : (
+            <Button
+              to={isLoggedIn ? "/listings/new" : "/login"}
+              state={
+                isLoggedIn ? undefined : { from: { pathname: "/listings/new" } }
+              }
+              variant="accent"
+            >
+              <FiPlus className="h-5 w-5" aria-hidden="true" />
+              <span>List an item</span>
+            </Button>
+          )}
+        </div>
+
+        {/* Right side */}
+        <div className="order-3 ml-auto flex items-center gap-5 text-sm sm:text-base md:order-4">
+          {!isLoggedIn ? (
             <Navlink to="/login" state={{ from: location }}>
               Login
             </Navlink>
+          ) : (
+            <>
+              {!isAdmin && (
+                <>
+                  <Navlink to="/my-listings" className="hidden lg:inline-block">
+                    My Listings
+                  </Navlink>
+                  <Navlink to="/inbox" className="hidden lg:inline-block">
+                    Inbox
+                  </Navlink>
+                </>
+              )}
+              <UserMenu
+                isAdmin={isAdmin}
+                username={user?.username}
+                onLogout={handleLogout}
+              />
+            </>
           )}
-
-          {/* Guests are redirected to /login */}
-          <Button
-            to="/login"
-            state={{ from: "/listings/new" }}
-            variant="accent"
-            aria-label="List an item"
-          >
-            <FiPlus className="h-5 w-5" aria-hidden="true" />
-            <span className="hidden sm:inline">List an item</span>
-          </Button>
         </div>
       </div>
     </header>
   );
-}
+};
+
+export default Navbar;
