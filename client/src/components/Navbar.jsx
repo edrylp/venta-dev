@@ -65,9 +65,14 @@ const Navbar = () => {
         {/* Right side */}
         <div className="order-3 ml-auto flex items-center gap-5 text-sm sm:text-base md:order-4">
           {!isLoggedIn ? (
-            <Navlink to="/login" state={{ from: location }}>
-              Login
-            </Navlink>
+            <>
+              <Button to="/login" variant="secondary" state={{ from: location }}>
+                Login
+              </Button>
+              <Button to="/register" state={{ from: location }}>
+                Register
+              </Button>
+            </>
           ) : (
             <>
               {!isAdmin && (
