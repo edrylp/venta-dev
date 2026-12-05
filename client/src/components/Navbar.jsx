@@ -27,7 +27,7 @@ const Navbar = () => {
 
   return (
     <header className="sticky top-0 z-40 border-b border-gray-300 bg-canvas">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2.5 px-4 py-3">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2.5 px-4 py-3">
         {/* Logo */}
         <Link
           to="/"
