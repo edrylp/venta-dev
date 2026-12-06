@@ -5,18 +5,18 @@ const Input = ({ label, id, className = "", ...props }) => {
   const inputId = id ?? autoId;
 
   return (
-    <div className="space-y-1">
+    <div className="space-y-1.5">
       {label && (
         <label
           htmlFor={inputId}
-          className="block text-sm font-medium text-gray-700"
+          className="block text-sm font-medium text-zinc-700"
         >
           {label}
         </label>
       )}
       <input
         id={inputId}
-        className={`w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand disabled:bg-gray-100 ${className}`}
+        className={`h-10 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm text-zinc-900 placeholder:text-zinc-400 transition-colors focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15 disabled:cursor-not-allowed disabled:bg-zinc-50 disabled:text-zinc-500 ${className}`}
         {...props}
       />
     </div>

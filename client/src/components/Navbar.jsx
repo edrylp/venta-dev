@@ -57,7 +57,7 @@ const Navbar = () => {
               variant="accent"
             >
               <FiPlus className="h-5 w-5" aria-hidden="true" />
-              <span>List an item</span>
+              <span className="hidden lg:inline-block">List an item</span>
             </Button>
           )}
         </div>
