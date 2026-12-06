@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { useAuthStore } from "../store/authStore";
 import Button from "../components/Button";
+import Input from "../components/Input";
 
 const Login = () => {
   const navigate = useNavigate();
@@ -56,6 +57,29 @@ const Login = () => {
         </div>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+
+          <Input
+            id="email"
+            label="Email"
+            type="email"
+            required
+            placeholder="email@example.com"
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+
+          <Input
+            id="password"
+            label="Password"
+            type="password"
+            required
+            placeholder="••••••••"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+
           {error && (
             <div
               role="alert"
@@ -64,44 +88,6 @@ const Login = () => {
               {error}
             </div>
           )}
-
-          <div className="flex flex-col gap-1.5">
-            <label
-              htmlFor="email"
-              className="text-sm font-medium text-zinc-700"
-            >
-              Email
-            </label>
-            <input
-              id="email"
-              type="email"
-              required
-              placeholder="email@example.com"
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="h-10 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm text-zinc-900 placeholder:text-zinc-400 transition-colors focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
-            />
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <label
-              htmlFor="password"
-              className="text-sm font-medium text-zinc-700"
-            >
-              Password
-            </label>
-            <input
-              id="password"
-              type="password"
-              required
-              placeholder="••••••••"
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="h-10 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm text-zinc-900 placeholder:text-zinc-400 transition-colors focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
-            />
-          </div>
 
           <Button
             type="submit"
