@@ -7,6 +7,7 @@ import NotFound from './components/NotFound'
 import Placeholder from './pages/Placeholder'
 import Login from "./pages/Login"
 import Register from "./pages/Register"
+import ChangePassword from './pages/ChangePassword'
 
 const App = () => {
   return (
@@ -21,7 +22,7 @@ const App = () => {
             <Route path="/listings/new" element={<Placeholder name="Create listing" />} />
             <Route path="/listings/:id/edit" element={<Placeholder name="Edit listing" />} />
             <Route path="/my-listings" element={<Placeholder name="My listings" />} />
-            <Route path="/account/password" element={<Placeholder name="Change password" />} />
+            <Route path="/account/password" element={<ChangePassword />} />
             <Route path="/inbox" element={<Placeholder name="Inbox" />} />
             <Route path="/conversations/:conversationId" element={<Placeholder name="Conversation" />} />
           </Route>
