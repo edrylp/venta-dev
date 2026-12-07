@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 
-export default function useFetch(request, deps = []) {
+const useFetch = (request, deps = []) => {
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState({ key: null, data: null, error: null });
 
@@ -11,9 +11,9 @@ export default function useFetch(request, deps = []) {
     const controller = new AbortController();
 
     request(controller.signal)
-      .then((data) => setResult({ key, data, error: null }))
+      .then((res) => setResult({ key, data: res.data, error: null }))
       .catch((err) => {
-        if (axios.isCancel(err)) return; 
+        if (axios.isCancel(err)) return;
         setResult({
           key,
           data: null,
@@ -40,4 +40,6 @@ export default function useFetch(request, deps = []) {
     error: loading ? null : result.error,
     refetch,
   };
-}
+};
+
+export default useFetch;
