@@ -1,6 +1,9 @@
-const ListingGridSkeleton = ({ count }) => {
+const ListingGridSkeleton = ({
+  count,
+  className = "grid grid-cols-2 gap-6 md:grid-cols-3 lg:grid-cols-4",
+}) => {
   return (
-    <div className="grid grid-cols-2 gap-6 md:grid-cols-3 lg:grid-cols-4" aria-busy="true">
+    <div className={className} aria-busy="true">
       {Array.from({ length: count }).map((_, index) => (
         <div key={index} className="flex h-full flex-col animate-pulse">
           {/* Image Placeholder */}
