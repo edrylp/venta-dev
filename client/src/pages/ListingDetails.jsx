@@ -1,0 +1,206 @@
+import { useState } from "react";
+import { Link, useParams } from "react-router";
+import useFetch from "../hooks/useFetch";
+import { useAuthStore } from "../store/authStore";
+import { getListing } from "../api/listings";
+import StatusBadge from "../components/StatusBadge";
+import EmptyState from "../components/EmptyState";
+import ErrorMessage from "../components/ErrorMessage";
+import Spinner from "../components/Spinner";
+
+const formatPrice = (amount) => {
+    return new Intl.NumberFormat("en-PH", {
+      style: "currency",
+      currency: "PHP",
+    }).format(amount);
+  };
+
+const dateFormat = new Intl.DateTimeFormat("en-PH", { dateStyle: "medium" });
+
+const NOT_FOUND_TITLE = "Listing not found";
+
+const Gallery = ({ urls, title }) => {
+  const [active, setActive] = useState(0);
+
+  if (!urls.length) {
+    return <div className="aspect-square rounded-xl bg-zinc-100" />;
+  }
+
+  return (
+    <div>
+      <div className="aspect-square overflow-hidden rounded-xl bg-zinc-100">
+        <img
+          src={urls[active]}
+          alt={`${title}, photo ${active + 1} of ${urls.length}`}
+          className="h-full w-full object-contain"
+        />
+      </div>
+
+      {urls.length > 1 && (
+        <ul className="mt-3 grid grid-cols-5 gap-2 sm:grid-cols-6">
+          {urls.map((url, i) => (
+            <li key={url}>
+              <button
+                type="button"
+                onClick={() => setActive(i)}
+                aria-label={`Show photo ${i + 1}`}
+                aria-current={i === active || undefined}
+                className={`block aspect-square w-full cursor-pointer overflow-hidden rounded-lg bg-zinc-100 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-canvas ${
+                  i === active
+                    ? "outline-2 outline-offset-2 outline-zinc-950"
+                    : "opacity-60 hover:opacity-100"
+                }`}
+              >
+                <img src={url} alt="" className="h-full w-full object-cover" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+};
+
+const Fact = ({ label, children }) => (
+  <div className="flex justify-between gap-4 py-3">
+    <dt className="text-zinc-600">{label}</dt>
+    <dd className="text-right font-medium text-zinc-950">{children}</dd>
+  </div>
+);
+
+const ListingDetails = () => {
+  const { id } = useParams();
+  const user = useAuthStore((s) => s.user);
+
+  // user?._id is a dependency so logging in or out refetches with the right view.
+  const { data, loading, error, refetch } = useFetch(
+    (signal) => getListing(id, signal),
+    [id, user?._id],
+  );
+
+  if (loading) {
+    return (
+      <main>
+        <Spinner />
+      </main>
+    );
+  }
+
+  if (error) {
+    if (error.status === 404 || error.status === 400) {
+      return (
+        <main>
+          <EmptyState
+            title={NOT_FOUND_TITLE}
+            description={
+              error.message !== NOT_FOUND_TITLE ? error.message : undefined
+            }
+          />
+        </main>
+      );
+    }
+    return (
+      <main>
+        <ErrorMessage message={error.message} onRetry={refetch} />
+      </main>
+    );
+  }
+
+  const listing = data.data;
+  const isHidden = listing.status !== "available";
+
+  return (
+    <main className="mx-auto w-full">
+      <nav aria-label="Breadcrumb" className="text-sm text-zinc-600">
+        <ol className="flex flex-wrap items-center gap-1.5">
+          <li>
+            <Link to="/listings" className="hover:text-zinc-950">
+              Listings
+            </Link>
+          </li>
+          <li aria-hidden="true">{'>'}</li>
+          <li>
+            <Link
+              to={`/listings?category=${encodeURIComponent(listing.category)}`}
+              className="hover:text-zinc-950"
+            >
+              {listing.category}
+            </Link>
+          </li>
+        </ol>
+      </nav>
+
+      {isHidden && (
+        <div className="mt-4 rounded-xl border border-zinc-200 bg-white p-4 sm:p-5">
+          <div className="flex flex-wrap items-center gap-3 text-sm">
+            <StatusBadge status={listing.status} />
+            <p className="text-zinc-700">
+              Only the seller and admins can see this listing.
+            </p>
+          </div>
+          {listing.status === "rejected" && listing.rejectionReason && (
+            <div className="mt-4 border-l-2 border-red-300 pl-4">
+              <p className="text-sm font-medium text-zinc-950">
+                Reason for rejection
+              </p>
+              <p className="mt-1 whitespace-pre-line text-sm text-zinc-700">
+                {listing.rejectionReason}
+              </p>
+            </div>
+          )}
+        </div>
+      )}
+
+      <div className="mt-6 grid gap-8 lg:grid-cols-12 lg:gap-x-12">
+        <div className="lg:col-span-7">
+          <Gallery
+            key={listing._id}
+            urls={listing.imageUrls ?? []}
+            title={listing.title}
+          />
+        </div>
+
+        <section
+          aria-label="Listing summary"
+          className="lg:col-span-5 lg:col-start-8 lg:row-span-2 lg:row-start-1 lg:self-start"
+        >
+          <h1 className="text-2xl font-semibold tracking-tight text-balance text-zinc-950 sm:text-3xl">
+            {listing.title}
+          </h1>
+          <p className="mt-3 text-4xl font-semibold tracking-tight tabular-nums text-zinc-950 sm:text-5xl">
+            {formatPrice(listing.price)}
+          </p>
+
+          <dl className="mt-6 divide-y divide-zinc-200 border-y border-zinc-200 text-sm">
+            <Fact label="Location">{listing.location}</Fact>
+            <Fact label="Listed">
+              <time dateTime={listing.createdAt}>
+                {dateFormat.format(new Date(listing.createdAt))}
+              </time>
+            </Fact>
+            <Fact label="Seller">
+              {listing.userId?.username ?? "Unknown seller"}
+            </Fact>
+          </dl>
+        </section>
+
+        <section
+          aria-labelledby="description-heading"
+          className="lg:col-span-7 lg:row-start-2"
+        >
+          <h2
+            id="description-heading"
+            className="text-lg font-semibold text-zinc-950"
+          >
+            Description
+          </h2>
+          <p className="mt-3 max-w-prose whitespace-pre-line leading-relaxed text-zinc-700">
+            {listing.description}
+          </p>
+        </section>
+      </div>
+    </main>
+  );
+};
+
+export default ListingDetails;
