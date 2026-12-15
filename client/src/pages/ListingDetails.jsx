@@ -7,13 +7,14 @@ import StatusBadge from "../components/StatusBadge";
 import EmptyState from "../components/EmptyState";
 import ErrorMessage from "../components/ErrorMessage";
 import Spinner from "../components/Spinner";
+import { BsExclamationCircleFill } from "react-icons/bs";
 
 const formatPrice = (amount) => {
-    return new Intl.NumberFormat("en-PH", {
-      style: "currency",
-      currency: "PHP",
-    }).format(amount);
-  };
+  return new Intl.NumberFormat("en-PH", {
+    style: "currency",
+    currency: "PHP",
+  }).format(amount);
+};
 
 const dateFormat = new Intl.DateTimeFormat("en-PH", { dateStyle: "medium" });
 
@@ -71,6 +72,7 @@ const Fact = ({ label, children }) => (
 const ListingDetails = () => {
   const { id } = useParams();
   const user = useAuthStore((s) => s.user);
+  const isAdmin = user?.role === "admin";
 
   // user?._id is a dependency so logging in or out refetches with the right view.
   const { data, loading, error, refetch } = useFetch(
@@ -118,7 +120,7 @@ const ListingDetails = () => {
               Listings
             </Link>
           </li>
-          <li aria-hidden="true">{'>'}</li>
+          <li aria-hidden="true">{">"}</li>
           <li>
             <Link
               to={`/listings?category=${encodeURIComponent(listing.category)}`}
@@ -131,20 +133,35 @@ const ListingDetails = () => {
       </nav>
 
       {isHidden && (
-        <div className="mt-4 rounded-xl border border-zinc-200 bg-white p-4 sm:p-5">
-          <div className="flex flex-wrap items-center gap-3 text-sm">
-            <StatusBadge status={listing.status} />
-            <p className="text-zinc-700">
-              Only the seller and admins can see this listing.
-            </p>
-          </div>
-          {listing.status === "rejected" && listing.rejectionReason && (
-            <div className="mt-4 border-l-2 border-red-300 pl-4">
-              <p className="text-sm font-medium text-zinc-950">
-                Reason for rejection
+        <div className="mb-5">
+          {listing.status === "pending" && !isAdmin && (
+            <div className="flex gap-2 items-center text-amber-900 mt-4 bg-amber-50 border border-amber-200 rounded-lg p-4">
+              <BsExclamationCircleFill className="text-lg mb-auto" />
+              <p className="text-sm font-semibold">
+                This listing is pending review. Pending listings are only visible to you and
+              admins.
               </p>
-              <p className="mt-1 whitespace-pre-line text-sm text-zinc-700">
-                {listing.rejectionReason}
+            </div>
+          )}
+          {listing.status === "rejected" && listing.rejectionReason && !isAdmin && (
+            <div className="flex gap-2 items-center text-red-900 mt-4 bg-red-50 border border-red-200 rounded-lg p-4">
+              <BsExclamationCircleFill className="text-lg mb-auto" />
+              <div>
+                <p className="text-sm font-semibold">
+                  This listing was rejected and only visible to you and admins.
+                </p>
+                <div className="flex gap-1 mt-1 whitespace-pre-line text-sm">
+                  <p className="font-semibold">Rejection reason:</p>
+                  <p>{listing.rejectionReason}</p>
+                </div>
+              </div>
+            </div>
+          )}
+          {listing.status === "sold" && !isAdmin && (
+            <div className="flex gap-2 items-center text-gray-900 mt-4 bg-gray-50 border border-gray-200 rounded-lg p-4">
+              <BsExclamationCircleFill className="text-lg mb-auto" />
+              <p className="text-sm font-semibold">
+                This listing has been marked as sold.
               </p>
             </div>
           )}
@@ -164,6 +181,7 @@ const ListingDetails = () => {
           aria-label="Listing summary"
           className="lg:col-span-5 lg:col-start-8 lg:row-span-2 lg:row-start-1 lg:self-start"
         >
+          <StatusBadge status={listing.status} />
           <h1 className="text-2xl font-semibold tracking-tight text-balance text-zinc-950 sm:text-3xl">
             {listing.title}
           </h1>
