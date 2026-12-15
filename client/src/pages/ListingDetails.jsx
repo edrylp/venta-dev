@@ -6,7 +6,7 @@ import { getListing } from "../api/listings";
 import StatusBadge from "../components/StatusBadge";
 import EmptyState from "../components/EmptyState";
 import ErrorMessage from "../components/ErrorMessage";
-import Spinner from "../components/Spinner";
+import ListingDetailsSkeleton from "../components/ListingDetailsSkeleton";
 import { BsExclamationCircleFill } from "react-icons/bs";
 
 const formatPrice = (amount) => {
@@ -83,7 +83,7 @@ const ListingDetails = () => {
   if (loading) {
     return (
       <main>
-        <Spinner />
+        <ListingDetailsSkeleton />
       </main>
     );
   }
