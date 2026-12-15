@@ -179,23 +179,25 @@ const ListingDetails = () => {
 
         <section
           aria-label="Listing summary"
-          className="lg:col-span-5 lg:col-start-8 lg:row-span-2 lg:row-start-1 lg:self-start"
+          className="lg:sticky lg:top-6 lg:col-span-5 lg:col-start-8 lg:row-span-2 lg:row-start-1 lg:self-start"
         >
-          <StatusBadge status={listing.status} />
-          <h1 className="text-2xl font-semibold tracking-tight text-balance text-zinc-950 sm:text-3xl">
+          <div className="flex items-center justify-between mb-4">
+            <StatusBadge status={listing.status} />
+            <time dateTime={listing.createdAt} className="text-sm font-medium">
+              Listed {dateFormat.format(new Date(listing.createdAt))}
+            </time>
+          </div>
+
+          <h1 className="text-xl font-semibold tracking-tight text-zinc-950 sm:text-2xl">
             {listing.title}
           </h1>
-          <p className="mt-3 text-4xl font-semibold tracking-tight tabular-nums text-zinc-950 sm:text-5xl">
+          <p className="mt-5 text-2xl font-extrabold tracking-tight tabular-nums text-brand sm:text-4xl">
             {formatPrice(listing.price)}
           </p>
 
           <dl className="mt-6 divide-y divide-zinc-200 border-y border-zinc-200 text-sm">
+            <Fact label="Category">{listing.category}</Fact>
             <Fact label="Location">{listing.location}</Fact>
-            <Fact label="Listed">
-              <time dateTime={listing.createdAt}>
-                {dateFormat.format(new Date(listing.createdAt))}
-              </time>
-            </Fact>
             <Fact label="Seller">
               {listing.userId?.username ?? "Unknown seller"}
             </Fact>
