@@ -9,6 +9,7 @@ import Login from "./pages/Login"
 import Register from "./pages/Register"
 import ChangePassword from './pages/ChangePassword'
 import Browse from './pages/Browse'
+import ListingDetails from './pages/ListingDetails'
 
 const App = () => {
   return (
@@ -17,7 +18,7 @@ const App = () => {
         <Route element={<Layout />}>
           <Route path="/" element={<Placeholder name="Home" />} />
           <Route path="/listings" element={<Browse />} />
-          <Route path="/listings/:id" element={<Placeholder name="Listing details" />} />
+          <Route path="/listings/:id" element={<ListingDetails />} />
 
           <Route element={<ProtectedRoute />}>
             <Route path="/listings/new" element={<Placeholder name="Create listing" />} />
