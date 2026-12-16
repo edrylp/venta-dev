@@ -112,6 +112,8 @@ const ListingDetails = () => {
 
   const listing = data.data;
   const isHidden = listing.status !== "available";
+  const isOwner = Boolean(user && listing.userId?._id === user._id);
+  const isPrivilegedViewer = isAdmin || isOwner;
 
   return (
     <main className="mx-auto w-full">
@@ -183,13 +185,15 @@ const ListingDetails = () => {
           aria-label="Listing summary"
           className="lg:sticky lg:top-6 lg:col-span-5 lg:col-start-8 lg:row-span-2 lg:row-start-1 lg:self-start"
         >
-          <div className="flex items-center justify-between mb-4">
-            <StatusBadge status={listing.status} />
-            <time dateTime={listing.createdAt} className="text-sm font-medium">
-              Listed {dateFormat.format(new Date(listing.createdAt))}
-            </time>
-          </div>
-
+          {isPrivilegedViewer && (
+            <div className="flex items-center justify-between mb-4">
+              <StatusBadge status={listing.status} />
+              <time dateTime={listing.updatedAt} className="text-sm font-medium">
+                Last Updated: {dateFormat.format(new Date(listing.updatedAt))}
+              </time>
+            </div>
+          )}
+          
           <h1 className="text-xl font-semibold tracking-tight text-zinc-950 sm:text-2xl">
             {listing.title}
           </h1>
