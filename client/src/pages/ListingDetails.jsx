@@ -8,6 +8,7 @@ import EmptyState from "../components/EmptyState";
 import ErrorMessage from "../components/ErrorMessage";
 import ListingDetailsSkeleton from "../components/ListingDetailsSkeleton";
 import { BsExclamationCircleFill } from "react-icons/bs";
+import Button from "../components/Button";
 
 const formatPrice = (amount) => {
   return new Intl.NumberFormat("en-PH", {
@@ -17,8 +18,6 @@ const formatPrice = (amount) => {
 };
 
 const dateFormat = new Intl.DateTimeFormat("en-PH", { dateStyle: "medium" });
-
-const NOT_FOUND_TITLE = "Listing not found";
 
 const Gallery = ({ urls, title }) => {
   const [active, setActive] = useState(0);
@@ -89,21 +88,20 @@ const ListingDetails = () => {
   }
 
   if (error) {
-    if (error.status === 404 || error.status === 400) {
-      return (
-        <main>
-          <EmptyState
-            title={NOT_FOUND_TITLE}
-            description={
-              error.message !== NOT_FOUND_TITLE ? error.message : undefined
-            }
-          />
-        </main>
-      );
-    }
+    const notFound = error.status === 404 || error.status === 400;
+
     return (
       <main>
-        <ErrorMessage message={error.message} onRetry={refetch} />
+        {notFound ? (
+          <EmptyState
+            title="Listing not found"
+            description="This listing may have been sold or removed, or the link is incorrect."
+          >
+            <Button to="/listings">Browse listings</Button>
+          </EmptyState>
+        ) : (
+          <ErrorMessage message={error.message} onRetry={refetch} />
+        )}
       </main>
     );
   }
