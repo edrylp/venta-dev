@@ -9,6 +9,7 @@ import ErrorMessage from "../components/ErrorMessage";
 import ListingDetailsSkeleton from "../components/ListingDetailsSkeleton";
 import { BsExclamationCircleFill } from "react-icons/bs";
 import Button from "../components/Button";
+import { FiTag, FiCalendar, FiMapPin, FiUser } from "react-icons/fi";
 
 const formatPrice = (amount) => {
   return new Intl.NumberFormat("en-PH", {
@@ -61,9 +62,12 @@ const Gallery = ({ urls, title }) => {
   );
 };
 
-const Fact = ({ label, children }) => (
+const Fact = ({ icon, label, children }) => (
   <div className="flex justify-between gap-4 py-3">
-    <dt className="text-zinc-600">{label}</dt>
+    <dt className="flex gap-2 items-center text-zinc-600">
+      {icon && <span className="shrink-0" aria-hidden="true">{icon}</span>}
+      <span>{label}</span>
+    </dt>
     <dd className="text-right font-medium text-zinc-950">{children}</dd>
   </div>
 );
@@ -194,10 +198,19 @@ const ListingDetails = () => {
           </p>
 
           <dl className="mt-6 divide-y divide-zinc-200 border-y border-zinc-200 text-sm">
-            <Fact label="Category">{listing.category}</Fact>
-            <Fact label="Location">{listing.location}</Fact>
-            <Fact label="Seller">
+            <Fact icon={<FiTag className="h-4 w-4"/>} label="Category">
+              <Link to={`/listings?category=${encodeURIComponent(listing.category)}`}>
+              {listing.category}
+              </Link>
+            </Fact>
+            <Fact icon={<FiUser className="h-4 w-4"/>} label="Seller">
               {listing.userId?.username ?? "Unknown seller"}
+            </Fact>
+            <Fact icon={<FiMapPin className="h-4 w-4"/>} label="Location">{listing.location}</Fact>
+            <Fact icon={<FiCalendar className="h-4 w-4"/>} label="Date Listed">
+              <time dateTime={listing.createdAt} className="text-sm font-medium">
+                {dateFormat.format(new Date(listing.createdAt))}
+              </time>
             </Fact>
           </dl>
         </section>
